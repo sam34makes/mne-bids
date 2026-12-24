@@ -589,9 +589,9 @@ def test_line_freq(line_freq, _bids_validate, tmp_path):
     bids_root = tmp_path / "bids"
     bids_path = _bids_path.copy().update(root=bids_root)
     sfreq, n_points = 1024.0, int(1e6)
-    info = mne.create_info(["ch1", "ch2", "ch3", "ch4", "ch5"], sfreq, ["eeg"] * 5)
+    info = mne.create_info(["eeg", "misc", "bio"], sfreq, ["eeg", "misc", "bio"])
     rng = np.random.RandomState(99)
-    raw = mne.io.RawArray(rng.random((5, n_points)) * 1e-6, info)
+    raw = mne.io.RawArray(rng.random((3, n_points)) * 1e-6, info)
 
     raw.save(out_dir / "test-raw.fif")
     raw = _read_raw_fif(out_dir / "test-raw.fif")
@@ -604,6 +604,10 @@ def test_line_freq(line_freq, _bids_validate, tmp_path):
     )
     with open(eeg_json_fpath, encoding="utf-8") as fin:
         eeg_json = json.load(fin)
+
+    channels_tsv = bids_path.copy().update(suffix="channels", extension=".tsv")
+    channels = _from_tsv(channels_tsv)
+    assert eeg_json["MiscChannelCount"] == channels["type"].count("MISC") == 2
 
     if line_freq == 60:
         assert eeg_json["PowerLineFrequency"] == line_freq
